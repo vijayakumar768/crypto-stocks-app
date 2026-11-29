@@ -86,8 +86,6 @@ class MainActivity : AppCompatActivity() {
           .news-card { background: #1E2329; padding: 12px; border-radius: 10px; margin-bottom: 8px; }
           .news-card a { color: #EAECEF; text-decoration: none; font-size: 14px; font-weight: 500; line-height: 1.4; display: block; }
           .news-meta { color: #F0B90B; font-size: 11px; margin-top: 5px; }
-
-          /* Full Analysis Detail Overlay */
           #detailModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #0B0E11; z-index: 999; overflow-y: auto; padding: 14px; }
           .back-btn { background: #2B3139; color: #EAECEF; border: none; padding: 8px 14px; border-radius: 8px; font-weight: 600; font-size: 13px; margin-bottom: 12px; }
           .signal-banner { padding: 14px; border-radius: 12px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
@@ -106,10 +104,10 @@ class MainActivity : AppCompatActivity() {
           <div id="homeView">
             <div class="header">
               <h2>Crypto Terminal Pro</h2>
-              <span class="live-dot">● LIVE BINANCE DATA</span>
+              <span class="live-dot">LIVE BINANCE</span>
             </div>
             <input class="search" id="searchBox" placeholder="Search coin (BTC, ETH, SOL, XRP, SUI...)" onkeyup="filterCoins()">
-            <div class="section-title">TAP ANY COIN FOR BUY/HOLD SIGNAL & ENTRY/EXIT</div>
+            <div class="section-title">TAP ANY COIN FOR BUY/HOLD &amp; ENTRY/EXIT</div>
             <div id="coinList">Loading live market...</div>
 
             <div class="section-title">LIVE CRYPTO MARKET NEWS</div>
@@ -117,13 +115,13 @@ class MainActivity : AppCompatActivity() {
           </div>
 
           <div id="detailModal">
-            <button class="back-btn" onclick="closeDetail()">← Back to Market</button>
+            <button class="back-btn" onclick="closeDetail()">Back to Market</button>
             <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:10px;">
               <div>
                 <h2 id="dTitle" style="margin:0; font-size:22px;">BTC / USDT</h2>
                 <div id="dSub" style="color:#848E9C; font-size:12px;">1H Technical Analysis</div>
               </div>
-              <div id="dPrice" style="font-size:22px; font-weight:700;">$0.00</div>
+              <div id="dPrice" style="font-size:22px; font-weight:700;">0.00</div>
             </div>
 
             <div id="dBanner" class="signal-banner sig-hold">
@@ -167,7 +165,7 @@ class MainActivity : AppCompatActivity() {
 
           <script src="https://s3.tradingview.com/tv.js"></script>
           <script>
-            const COINS = [
+            var COINS = [
               { sym: 'BTC', name: 'Bitcoin' },
               { sym: 'ETH', name: 'Ethereum' },
               { sym: 'SOL', name: 'Solana' },
@@ -179,10 +177,11 @@ class MainActivity : AppCompatActivity() {
               { sym: 'ADA', name: 'Cardano' },
               { sym: 'LINK', name: 'Chainlink' }
             ];
-            let marketMap = {};
-            let allNews = [];
+            var marketMap = {};
+            var allNews = [];
 
             function fmt(p) {
+              if (!p) return '$0.00';
               if (p >= 1000) return '$' + p.toLocaleString('en-US', {maximumFractionDigits: 2});
               if (p >= 1) return '$' + p.toFixed(3);
               return '$' + p.toFixed(5);
@@ -190,17 +189,14 @@ class MainActivity : AppCompatActivity() {
 
             async function loadMarket() {
               try {
-                const symbols = JSON.stringify(COINS.map(c => c.sym + 'USDT'));
-                const res = await fetch('https://data-api.binance.vision/api/v3/ticker/24hr?symbols=' + encodeURIComponent(symbols));
-                const data = await res.json();
-                data.forEach(item => {
-                  const base = item.symbol.replace('USDT', '');
+                var symbols = JSON.stringify(COINS.map(function(c) { return c.sym + 'USDT'; }));
+                var res = await fetch('https://data-api.binance.vision/api/v3/ticker/24hr?symbols=' + encodeURIComponent(symbols));
+                var data = await res.json();
+                data.forEach(function(item) {
+                  var base = item.symbol.replace('USDT', '');
                   marketMap[base] = {
                     price: parseFloat(item.lastPrice),
-                    change: parseFloat(item.priceChangePercent),
-                    high: parseFloat(item.highPrice),
-                    low: parseFloat(item.lowPrice),
-                    vol: parseFloat(item.quoteVolume)
+                    change: parseFloat(item.priceChangePercent)
                   };
                 });
                 renderCoins(COINS);
@@ -210,53 +206,56 @@ class MainActivity : AppCompatActivity() {
             }
 
             function renderCoins(list) {
-              document.getElementById('coinList').innerHTML = list.map(c => {
-                const m = marketMap[c.sym] || { price: 0, change: 0 };
-                const cls = m.change >= 0 ? 'pos' : 'neg';
-                const sign = m.change >= 0 ? '+' : '';
-                return `<div class="coin-card" onclick="openCoin('${'$'}{c.sym}', '${'$'}{c.name}')">
-                  <div>
-                    <div class="sym">${'$'}{c.name} <span style="color:#848E9C;font-weight:400;">(${'$'}{c.sym})</span></div>
-                    <div class="sub">Tap for Buy/Hold & Entry/Exit →</div>
-                  </div>
-                  <div style="text-align:right;">
-                    <div class="sym">${'$'}{fmt(m.price)}</div>
-                    <div class="${'$'}{cls}">${'$'}{sign}${'$'}{m.change.toFixed(2)}%</div>
-                  </div>
-                </div>`;
+              document.getElementById('coinList').innerHTML = list.map(function(c) {
+                var m = marketMap[c.sym] || { price: 0, change: 0 };
+                var cls = m.change >= 0 ? 'pos' : 'neg';
+                var sign = m.change >= 0 ? '+' : '';
+                return '<div class="coin-card" onclick="openCoin(\'' + c.sym + '\', \'' + c.name + '\')">' +
+                  '<div>' +
+                    '<div class="sym">' + c.name + ' <span style="color:#848E9C;font-weight:400;">(' + c.sym + ')</span></div>' +
+                    '<div class="sub">Tap for Buy/Hold &amp; Entry/Exit</div>' +
+                  '</div>' +
+                  '<div style="text-align:right;">' +
+                    '<div class="sym">' + fmt(m.price) + '</div>' +
+                    '<div class="' + cls + '">' + sign + m.change.toFixed(2) + '%</div>' +
+                  '</div>' +
+                '</div>';
               }).join('');
             }
 
             function filterCoins() {
-              const q = document.getElementById('searchBox').value.toUpperCase();
-              renderCoins(COINS.filter(c => c.sym.includes(q) || c.name.toUpperCase().includes(q)));
+              var q = document.getElementById('searchBox').value.toUpperCase();
+              renderCoins(COINS.filter(function(c) {
+                return c.sym.indexOf(q) !== -1 || c.name.toUpperCase().indexOf(q) !== -1;
+              }));
             }
 
             async function loadNews() {
               try {
-                const res = await fetch('https://min-api.cryptocompare.com/data/v2/news/?lang=EN');
-                const json = await res.json();
+                var res = await fetch('https://min-api.cryptocompare.com/data/v2/news/?lang=EN');
+                var json = await res.json();
                 allNews = json.Data || [];
-                document.getElementById('newsList').innerHTML = allNews.slice(0, 8).map(n =>
-                  `<div class="news-card">
-                    <a href="${'$'}{n.url}">${'$'}{n.title}</a>
-                    <div class="news-meta">${'$'}{n.source_info.name} • ${'$'}{new Date(n.published_on * 1000).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</div>
-                  </div>`
-                ).join('');
+                document.getElementById('newsList').innerHTML = allNews.slice(0, 8).map(function(n) {
+                  var timeStr = new Date(n.published_on * 1000).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+                  return '<div class="news-card">' +
+                    '<a href="' + n.url + '">' + n.title + '</a>' +
+                    '<div class="news-meta">' + n.source_info.name + ' - ' + timeStr + '</div>' +
+                  '</div>';
+                }).join('');
               } catch (e) {
                 document.getElementById('newsList').innerHTML = '<div class="news-card">News feed temporarily unavailable.</div>';
               }
             }
 
-            function calcRSI(closes, period = 14) {
+            function calcRSI(closes, period) {
               if (closes.length <= period) return 50;
-              let gains = 0, losses = 0;
-              for (let i = closes.length - period; i < closes.length; i++) {
-                let diff = closes[i] - closes[i - 1];
+              var gains = 0, losses = 0;
+              for (var i = closes.length - period; i < closes.length; i++) {
+                var diff = closes[i] - closes[i - 1];
                 if (diff >= 0) gains += diff; else losses -= diff;
               }
               if (losses === 0) return 100;
-              let rs = (gains / period) / (losses / period);
+              var rs = (gains / period) / (losses / period);
               return 100 - (100 / (1 + rs));
             }
 
@@ -265,16 +264,15 @@ class MainActivity : AppCompatActivity() {
               document.getElementById('detailModal').style.display = 'block';
               window.scrollTo(0, 0);
 
-              document.getElementById('dTitle').innerText = `${'$'}{name} (${'$'}{sym}/USDT)`;
-              const m = marketMap[sym] || { price: 0 };
+              document.getElementById('dTitle').innerText = name + ' (' + sym + '/USDT)';
+              var m = marketMap[sym] || { price: 0 };
               document.getElementById('dPrice').innerText = fmt(m.price);
               document.getElementById('dVerdict').innerText = 'CALCULATING...';
 
-              // Load TradingView Chart for clicked coin
               document.getElementById('tvContainer').innerHTML = '';
               new TradingView.widget({
                 "autosize": true,
-                "symbol": `BINANCE:${'$'}{sym}USDT`,
+                "symbol": "BINANCE:" + sym + "USDT",
                 "interval": "60",
                 "timezone": "Asia/Kolkata",
                 "theme": "dark",
@@ -282,32 +280,32 @@ class MainActivity : AppCompatActivity() {
                 "container_id": "tvContainer"
               });
 
-              // Fetch 50 hourly candles from Binance to compute real RSI, EMA & ATR
               try {
-                const res = await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${'$'}{sym}USDT&interval=1h&limit=50`);
-                const klines = await res.json();
-                const closes = klines.map(k => parseFloat(k[4]));
-                const highs = klines.map(k => parseFloat(k[2]));
-                const lows = klines.map(k => parseFloat(k[3]));
+                var res = await fetch('https://data-api.binance.vision/api/v3/klines?symbol=' + sym + 'USDT&interval=1h&limit=50');
+                var klines = await res.json();
+                var closes = klines.map(function(k) { return parseFloat(k[4]); });
+                var highs = klines.map(function(k) { return parseFloat(k[2]); });
+                var lows = klines.map(function(k) { return parseFloat(k[3]); });
 
-                const current = closes[closes.length - 1];
-                const rsi = calcRSI(closes, 14);
-                const ema20 = closes.slice(-20).reduce((a, b) => a + b, 0) / 20;
+                var current = closes[closes.length - 1];
+                var rsi = calcRSI(closes, 14);
+                var sum20 = 0;
+                for (var j = closes.length - 20; j < closes.length; j++) sum20 += closes[j];
+                var ema20 = sum20 / 20;
 
-                // Average True Range (14h) for realistic Stop Loss & Targets
-                let atrSum = 0;
-                for (let i = klines.length - 14; i < klines.length; i++) {
+                var atrSum = 0;
+                for (var i = klines.length - 14; i < klines.length; i++) {
                   atrSum += (highs[i] - lows[i]);
                 }
-                const atr = atrSum / 14;
+                var atr = atrSum / 14;
 
-                let verdict = 'HOLD / ACCUMULATE';
-                let bannerClass = 'signal-banner sig-hold';
-                let reason = '';
-                let entry = current;
-                let sl = current - (1.5 * atr);
-                let t1 = current + (2.0 * atr);
-                let t2 = current + (3.5 * atr);
+                var verdict = 'HOLD / ACCUMULATE';
+                var bannerClass = 'signal-banner sig-hold';
+                var reason = '';
+                var entry = current;
+                var sl = current - (1.5 * atr);
+                var t1 = current + (2.0 * atr);
+                var t2 = current + (3.5 * atr);
 
                 if (rsi <= 35) {
                   verdict = 'STRONG BUY (OVERSOLD)';
@@ -316,15 +314,15 @@ class MainActivity : AppCompatActivity() {
                   sl = current - (1.2 * atr);
                   t1 = current + (2.2 * atr);
                   t2 = current + (4.0 * atr);
-                  reason = `RSI is oversold at ${'$'}{rsi.toFixed(1)}, indicating strong rebound potential. Enter near ${'$'}{fmt(entry)} with strict Stop-Loss at ${'$'}{fmt(sl)}.`;
+                  reason = 'RSI is oversold at ' + rsi.toFixed(1) + ', indicating rebound potential. Enter near ' + fmt(entry) + ' with Stop-Loss at ' + fmt(sl) + '.';
                 } else if (current > ema20 && rsi > 45 && rsi < 68) {
-                  verdict = 'BUY (UPTREND MOMENTUM)';
+                  verdict = 'BUY (UPTREND)';
                   bannerClass = 'signal-banner sig-buy';
                   entry = (current + ema20) / 2;
                   sl = ema20 - (1.0 * atr);
                   t1 = current + (2.0 * atr);
                   t2 = current + (3.5 * atr);
-                  reason = `Price is trading above 20-EMA (${'$'}{fmt(ema20)}) with healthy RSI (${'$'}{rsi.toFixed(1)}). Pullback entry near ${'$'}{fmt(entry)} offers favorable risk-reward.`;
+                  reason = 'Price is above 20-EMA (' + fmt(ema20) + ') with healthy RSI (' + rsi.toFixed(1) + '). Pullback entry near ' + fmt(entry) + ' offers strong risk-reward.';
                 } else if (rsi >= 70) {
                   verdict = 'SELL / BOOK PROFIT';
                   bannerClass = 'signal-banner sig-sell';
@@ -332,14 +330,14 @@ class MainActivity : AppCompatActivity() {
                   sl = current + (1.2 * atr);
                   t1 = ema20;
                   t2 = ema20 - (1.5 * atr);
-                  reason = `RSI is overbought at ${'$'}{rsi.toFixed(1)}. Avoid chasing at top; book partial profits or wait for pullback near ${'$'}{fmt(ema20)}.`;
+                  reason = 'RSI is overbought at ' + rsi.toFixed(1) + '. Avoid buying at top; book partial profits or wait for pullback near ' + fmt(ema20) + '.';
                 } else {
-                  reason = `Market is consolidating near 20-EMA (${'$'}{fmt(ema20)}) with neutral RSI (${'$'}{rsi.toFixed(1)}). Hold existing positions; fresh buy trigger above ${'$'}{fmt(current + 0.5 * atr)}.`;
+                  reason = 'Consolidating near 20-EMA (' + fmt(ema20) + ') with neutral RSI (' + rsi.toFixed(1) + '). Hold existing positions; fresh buy above ' + fmt(current + 0.5 * atr) + '.';
                 }
 
                 document.getElementById('dBanner').className = bannerClass;
                 document.getElementById('dVerdict').innerText = verdict;
-                document.getElementById('dIndicators').innerText = `RSI: ${'$'}{rsi.toFixed(1)} | EMA: ${'$'}{fmt(ema20)}`;
+                document.getElementById('dIndicators').innerText = 'RSI: ' + rsi.toFixed(1) + ' | EMA: ' + fmt(ema20);
                 document.getElementById('dEntry').innerText = fmt(entry);
                 document.getElementById('dSL').innerText = fmt(sl);
                 document.getElementById('dT1').innerText = fmt(t1);
@@ -349,20 +347,17 @@ class MainActivity : AppCompatActivity() {
                 document.getElementById('dVerdict').innerText = 'DATA ERROR';
               }
 
-              // Filter news for this specific coin
-              document.getElementById('dNewsHeader').innerText = `${'$'}{name.toUpperCase()} LATEST NEWS`;
-              const related = allNews.filter(n =>
-                n.title.toUpperCase().includes(sym) ||
-                n.title.toUpperCase().includes(name.toUpperCase()) ||
-                (n.categories && n.categories.toUpperCase().includes(sym))
-              );
-              const showNews = related.length > 0 ? related.slice(0, 5) : allNews.slice(0, 4);
-              document.getElementById('dNewsList').innerHTML = showNews.map(n =>
-                `<div class="news-card">
-                  <a href="${'$'}{n.url}">${'$'}{n.title}</a>
-                  <div class="news-meta">${'$'}{n.source_info.name}</div>
-                </div>`
-              ).join('');
+              document.getElementById('dNewsHeader').innerText = name.toUpperCase() + ' LATEST NEWS';
+              var related = allNews.filter(function(n) {
+                return n.title.toUpperCase().indexOf(sym) !== -1 || n.title.toUpperCase().indexOf(name.toUpperCase()) !== -1;
+              });
+              var showNews = related.length > 0 ? related.slice(0, 5) : allNews.slice(0, 4);
+              document.getElementById('dNewsList').innerHTML = showNews.map(function(n) {
+                return '<div class="news-card">' +
+                  '<a href="' + n.url + '">' + n.title + '</a>' +
+                  '<div class="news-meta">' + n.source_info.name + '</div>' +
+                '</div>';
+              }).join('');
             }
 
             function closeDetail() {
@@ -398,4 +393,50 @@ class MainActivity : AppCompatActivity() {
         <body>
           <h2>Indian Stocks (NSE / BSE)</h2>
           <div class="card">
-            <div style="font-size:12px; color:#848E9C; margin-bottom:6px;">SWING & POSITIONAL CA
+            <div style="font-size:12px; color:#848E9C; margin-bottom:6px;">SWING &amp; POSITIONAL CALLS</div>
+            <div class="row">
+              <div><b>RELIANCE</b><br><small style="color:#848E9C;">Entry: 1280 | SL: 1245</small></div>
+              <div style="text-align:right;"><span class="buy">BUY CALL</span><br><small>Exit: 1350</small></div>
+            </div>
+            <div class="row">
+              <div><b>TCS</b><br><small style="color:#848E9C;">Entry: 4050 | SL: 3960</small></div>
+              <div style="text-align:right;"><span class="buy">ACCUMULATE</span><br><small>Exit: 4220</small></div>
+            </div>
+            <div class="row" style="border:none;">
+              <div><b>HDFCBANK</b><br><small style="color:#848E9C;">Entry: 1715 | SL: 1680</small></div>
+              <div style="text-align:right;"><span class="tag">HOLD / WATCH</span><br><small>Exit: 1810</small></div>
+            </div>
+          </div>
+          <div class="card">
+            <div style="font-size:12px; color:#848E9C; margin-bottom:8px;">SENSEX / NIFTY CHART</div>
+            <div id="tv_stocks" style="height:260px;"></div>
+          </div>
+          <div class="card">
+            <div style="font-size:12px; color:#848E9C; margin-bottom:6px;">INDIAN MARKET NEWS</div>
+            <div id="stock_news">Loading market news...</div>
+          </div>
+          <script src="https://s3.tradingview.com/tv.js"></script>
+          <script>
+            new TradingView.widget({
+              "autosize": true,
+              "symbol": "BSE:SENSEX",
+              "interval": "D",
+              "timezone": "Asia/Kolkata",
+              "theme": "dark",
+              "style": "1",
+              "container_id": "tv_stocks"
+            });
+            fetch('https://api.rss2json.com/v1/api.json?rss_url=https://news.google.com/rss/search?q=Indian+stock+market+NSE+BSE&hl=en-IN&gl=IN&ceid=IN:en')
+              .then(function(r) { return r.json(); })
+              .then(function(data) {
+                document.getElementById('stock_news').innerHTML = (data.items || []).slice(0, 6).map(function(i) {
+                  return '<div style="padding:8px 0;border-bottom:1px solid #2B3139;"><a href="' + i.link + '">' + i.title + '</a></div>';
+                }).join('');
+              });
+          </script>
+        </body>
+        </html>
+        """.trimIndent()
+        webView.loadDataWithBaseURL("https://tradingview.com", html, "text/html", "UTF-8", null)
+    }
+}
