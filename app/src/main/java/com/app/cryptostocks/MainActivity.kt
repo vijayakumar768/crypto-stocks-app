@@ -73,7 +73,7 @@ class MainActivity : AppCompatActivity() {
                 3 -> "wallet"
                 else -> "news"
             }
-            webView.evaluateJavascript("switchTab('$tabName')", null)
+            webView.evaluateJavascript("if(window.switchTab){switchTab('$tabName');}", null)
             true
         }
 
@@ -132,7 +132,7 @@ class MainActivity : AppCompatActivity() {
           .news-item a { color: #EAECEF; text-decoration: none; font-size: 13.5px; font-weight: 600; display: block; }
         </style>
         </head>
-        <body>
+                <body>
           <div id="tab-market">
             <div class="top-bar"><div class="brand">CRYPTO TERMINAL PRO</div><button class="curr-btn" id="currToggle" onclick="toggleCurrency()">USD ($)</button></div>
             <div class="metrics-row">
@@ -200,7 +200,8 @@ class MainActivity : AppCompatActivity() {
             <div class="top-bar"><div class="brand">LIVE CRYPTO WIRE</div><button class="btn-dark" onclick="loadNews()">Refresh</button></div>
             <div id="newsList">Fetching global crypto headlines...</div>
           </div>
-                    <div id="detailModal">
+
+          <div id="detailModal">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
               <button class="btn-dark" onclick="closeDetail()">Back</button>
               <span id="dFunding" style="color:#F0B90B;font-size:11px;font-weight:700;">Funding: --</span>
@@ -238,20 +239,19 @@ class MainActivity : AppCompatActivity() {
             </div>
             <div id="tvContainer" style="height:280px;border-radius:12px;overflow:hidden;margin-bottom:14px;"></div>
           </div>
-
-          <script src="https://s3.tradingview.com/tv.js"></script>
+                    <script src="https://s3.tradingview.com/tv.js"></script>
           <script>
             var allCoins = [], priceMap = {}, activeFilter = 'all', useINR = false, inrRate = 84.5, selectedSym = 'BTC';
             var wallet = JSON.parse(localStorage.getItem('crypto_pro_wallet_v2')) || { usdt: 10000, holdings: {}, rules: [], history: [] };
 
             function saveWallet() { localStorage.setItem('crypto_pro_wallet_v2', JSON.stringify(wallet)); renderWalletUI(); }
             function resetWallet() { wallet = { usdt: 10000, holdings: {}, rules: [], history: [] }; saveWallet(); }
-            function switchTab(name) {
+            window.switchTab = function(name) {
               closeDetail();
               ['market', 'signals', 'wallet', 'news'].forEach(function(t) { document.getElementById('tab-' + t).style.display = (t === name) ? 'block' : 'none'; });
               if (name === 'signals') runScanner();
               if (name === 'wallet') renderWalletUI();
-            }
+            };
             function toggleCurrency() { useINR = !useINR; document.getElementById('currToggle').innerText = useINR ? 'INR (₹)' : 'USD ($)'; renderMarket(); renderWalletUI(); }
             function fmt(usdVal) {
               if (!usdVal && usdVal !== 0) return useINR ? '₹0.00' : '$0.00';
@@ -409,7 +409,24 @@ class MainActivity : AppCompatActivity() {
                 var qty = wallet.holdings[sym], p = priceMap[sym] ? priceMap[sym].price : 0, val = qty * p; holdVal += val;
                 holdHtml += '<div class="coin-row" onclick="openCoin(\'' + sym + '\')"><div><div class="sym">' + sym + '</div><div class="sub">Qty: ' + qty.toFixed(5) + '</div></div><div style="text-align:right;"><div class="sym">' + fmt(val) + '</div><div class="sub">@ ' + fmt(p) + '</div></div></div>';
               });
-              document.getElementById('newsList').innerHTML = '<div class="glass-card">News feed unavailable right now.</div>'; }
+              document.getElementById('usdtBal').innerText = fmt(wallet.usdt); document.getElementById('holdVal').innerText = fmt(holdVal); document.getElementById('totalEquity').innerText = fmt(wallet.usdt + holdVal);
+              document.getElementById('holdingsList').innerHTML = holdHtml || '<div class="glass-card" style="font-size:12px;color:#848E9C;">No active holdings.</div>';
+              document.getElementById('rulesList').innerHTML = wallet.rules.length ? wallet.rules.map(function(r) {
+                var desc = r.type === 'TRAILING_SL' ? 'Trail ' + r.param + '% below peak ($' + r.peakPrice.toFixed(2) + ')' : r.type + ' @ $' + r.param;
+                return '<div class="coin-row"><div><div class="sym">' + r.sym + ' ($' + r.amount + ')</div><div class="sub">' + desc + '</div></div><button class="btn-dark" onclick="deleteRule(' + r.id + ')">Stop</button></div>';
+              }).join('') : '<div class="glass-card" style="font-size:12px;color:#848E9C;">No active bots running.</div>';
+              document.getElementById('historyList').innerHTML = wallet.history.length ? wallet.history.slice(0, 12).map(function(h) {
+                var cls = h.side === 'BUY' ? 'pos' : 'neg';
+                return '<div class="coin-row"><div><div class="sym">' + h.side + ' ' + h.sym + ' <span class="whale-tag">' + h.source + '</span></div><div class="sub">' + h.time + ' @ $' + h.price + '</div></div><div class="' + cls + '">$' + h.amt.toFixed(2) + '</div></div>';
+              }).join('') : '<div class="glass-card" style="font-size:12px;color:#848E9C;">No trades executed yet.</div>';
+            }
+            async function loadNews() {
+              try {
+                var data = await (await fetch('https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent('https://cointelegraph.com/rss'))).json();
+                document.getElementById('newsList').innerHTML = (data.items || []).slice(0, 12).map(function(n) {
+                  return '<div class="news-item"><a href="' + n.link + '">' + n.title + '</a><div class="sub" style="color:#F0B90B;margin-top:5px;">Cointelegraph • ' + n.pubDate.split(' ')[0] + '</div></div>';
+                }).join('');
+              } catch (e) { document.getElementById('newsList').innerHTML = '<div class="glass-card">News feed unavailable right now.</div>'; }
             }
             loadIndicatorsTop(); loadAllCoins(); loadNews(); setInterval(loadAllCoins, 12000);
           </script>
